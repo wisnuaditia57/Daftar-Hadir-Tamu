@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - Buku Tamu</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <div class="login-page">
+        <div class="login-card">
+            <div class="login-logo">
+                <img src="assets/img/logo.webp" alt="Logo" style="height:60px; width:auto; margin-bottom:12px;">
+                <h2>Admin Panel</h2>
+                <p>Masuk untuk mengelola data buku tamu</p>
+            </div>
+
+            <div id="alertMessage" class="alert" style="display:none;"></div>
+
+            <form id="loginForm" autocomplete="off">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" class="form-control"
+                           placeholder="Masukkan username" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" class="form-control"
+                           placeholder="Masukkan password" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg btn-block">
+                    &#10140; Masuk
+                </button>
+            </form>
+
+            <div class="login-footer" id="loginFooter">
+                <div id="registerLink" style="display:none;">
+                    <a href="register.html">&#10010; Buat Akun Baru</a>
+                    <br><br>
+                </div>
+                <a href="index.html">&#8592; Kembali ke halaman utama</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!APP.getAdmin()) {
+                window.location.href = 'register.html';
+                return;
+            }
+
+            const form = document.getElementById('loginForm');
+            const alertMsg = document.getElementById('alertMessage');
+
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                const username = document.getElementById('username').value.trim();
+                const password = document.getElementById('password').value.trim();
+
+                if (!username || !password) {
+                    alertMsg.className = 'alert alert-error';
+                    alertMsg.innerHTML = '&#9888; Username dan password harus diisi!';
+                    alertMsg.style.display = 'flex';
+                    return;
+                }
+
+                if (APP.loginAdmin(username, password)) {
+                    sessionStorage.setItem('isLoggedIn', 'true');
+                    APP.showToast('Login berhasil!', 'success');
+                    setTimeout(function() {
+                        window.location.href = 'dashboard.html';
+                    }, 500);
+                } else {
+                    alertMsg.className = 'alert alert-error';
+                    alertMsg.innerHTML = '&#9888; Username atau password salah!';
+                    alertMsg.style.display = 'flex';
+                }
+            });
+        });
+    </script>
+</body>
+</html>

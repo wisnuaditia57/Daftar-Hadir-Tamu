@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buat Akun Admin - Buku Tamu</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <div class="login-page">
+        <div class="login-card">
+            <div class="login-logo">
+                <img src="assets/img/logo.webp" alt="Logo" style="height:60px; width:auto; margin-bottom:12px;">
+                <h2>Buat Akun Admin</h2>
+                <p>Daftarkan admin untuk mengelola buku tamu</p>
+            </div>
+
+            <div id="alertMessage" class="alert" style="display:none;"></div>
+
+            <form id="registerForm" autocomplete="off">
+                <div class="form-group">
+                    <label for="username">Username <span class="required">*</span></label>
+                    <input type="text" id="username" name="username" class="form-control"
+                           placeholder="Buat username" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password <span class="required">*</span></label>
+                    <input type="password" id="password" name="password" class="form-control"
+                           placeholder="Buat password" required minlength="4">
+                </div>
+
+                <div class="form-group">
+                    <label for="confirmPassword">Konfirmasi Password <span class="required">*</span></label>
+                    <input type="password" id="confirmPassword" name="confirmPassword" class="form-control"
+                           placeholder="Ulangi password" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg btn-block">
+                    &#10003; Daftarkan Admin
+                </button>
+            </form>
+
+            <div class="login-footer">
+                <a href="admin.html">&#8592; Sudah punya akun? Masuk</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastContainer"></div>
+
+    <script src="assets/js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('registerForm');
+            const alertMsg = document.getElementById('alertMessage');
+
+            if (APP.getAdmin()) {
+                document.body.innerHTML = `
+                    <div class="login-page">
+                        <div class="login-card">
+                            <div class="login-logo">
+                                <img src="assets/img/logo.webp" alt="Logo" style="height:60px; width:auto; margin-bottom:12px;">
+                                <h2>Akun Admin Sudah Ada</h2>
+                                <p>Hanya satu akun admin yang diizinkan.</p>
+                            </div>
+                            <div class="alert alert-warning" style="display:flex;">
+                                &#9432; Akun admin sudah terdaftar. Gunakan akun yang sudah ada untuk masuk.
+                            </div>
+                            <a href="admin.html" class="btn btn-primary btn-lg btn-block" style="text-align:center; justify-content:center; margin-top:20px;">
+                                &#8592; Kembali ke Login
+                            </a>
+                            <div class="login-footer">
+                                <a href="index.html">&#8592; Kembali ke halaman utama</a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                const username = document.getElementById('username').value.trim();
+                const password = document.getElementById('password').value;
+                const confirmPassword = document.getElementById('confirmPassword').value;
+
+                if (!username || !password || !confirmPassword) {
+                    alertMsg.className = 'alert alert-error';
+                    alertMsg.innerHTML = '&#9888; Semua field harus diisi!';
+                    alertMsg.style.display = 'flex';
+                    return;
+                }
+
+                if (username.length < 3) {
+                    alertMsg.className = 'alert alert-error';
+                    alertMsg.innerHTML = '&#9888; Username minimal 3 karakter!';
+                    alertMsg.style.display = 'flex';
+                    return;
+                }
+
+                if (password.length < 4) {
+                    alertMsg.className = 'alert alert-error';
+                    alertMsg.innerHTML = '&#9888; Password minimal 4 karakter!';
+                    alertMsg.style.display = 'flex';
+                    return;
+                }
+
+                if (password !== confirmPassword) {
+                    alertMsg.className = 'alert alert-error';
+                    alertMsg.innerHTML = '&#9888; Konfirmasi password tidak cocok!';
+                    alertMsg.style.display = 'flex';
+                    return;
+                }
+
+                APP.registerAdmin(username, password);
+
+                alertMsg.className = 'alert alert-success';
+                alertMsg.innerHTML = '&#10003; Akun admin berhasil disimpan! Mengarahkan ke halaman login...';
+                alertMsg.style.display = 'flex';
+
+                APP.showToast('Akun admin berhasil dibuat!', 'success');
+
+                setTimeout(function() {
+                    window.location.href = 'admin.html';
+                }, 1500);
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buku Tamu - Daftar Hadir</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <div class="guest-page">
+        <header class="header">
+            <div class="header-left">
+                <img src="assets/img/logo.webp" alt="Logo" style="height:40px; width:auto;">
+                <div>
+                    <h1>Daftar Hadir Tamu IRBAN III</h1>
+                    <span class="header-sub">Daftar Hadir Pengunjung</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <a href="admin.html" class="btn btn-outline btn-sm">&#128274; Admin</a>
+            </div>
+        </header>
+
+        <div class="guest-form-wrapper">
+            <div class="guest-card">
+                <div class="guest-card-top">
+                    <img src="assets/img/logo.webp" alt="Logo" style="height:60px; width:auto; margin-bottom:12px;">
+                    <h2>Form Daftar Hadir</h2>
+                    <p>Silakan isi data diri Anda untuk mengisi daftar hadir</p>
+                </div>
+                <div class="guest-card-body">
+                    <div class="date-display" id="dateDisplay"></div>
+
+                    <div id="alertMessage" class="alert" style="display:none;"></div>
+
+                    <form id="guestForm" autocomplete="off">
+                        <div class="form-group">
+                            <label for="nama">Nama Lengkap <span class="required">*</span></label>
+                            <input type="text" id="nama" name="nama" class="form-control"
+                                   placeholder="Masukkan nama lengkap" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="instansi">Instansi / Perusahaan</label>
+                            <input type="text" id="instansi" name="instansi" class="form-control"
+                                   placeholder="Masukkan nama instansi atau perusahaan">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="alamat">Alamat</label>
+                            <textarea id="alamat" name="alamat" class="form-control"
+                                      placeholder="Masukkan alamat" rows="2"></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="telepon">No. Telepon</label>
+                            <input type="tel" id="telepon" name="telepon" class="form-control"
+                                   placeholder="Masukkan nomor telepon">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="keperluan">Keperluan <span class="required">*</span></label>
+                            <select id="keperluan" name="keperluan" class="form-control" required>
+                                <option value="" disabled selected>-- Pilih Keperluan --</option>
+                                <option value="Kunjungan">Kunjungan</option>
+                                <option value="Rapat">Rapat</option>
+                                <option value="Koordinasi">Koordinasi</option>
+                                <option value="Konsultasi">Konsultasi</option>
+                                <option value="Pengaduan">Pengaduan</option>
+                                <option value="Lainnya">Lainnya</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="tujuan">Bertemu Dengan</label>
+                            <input type="text" id="tujuan" name="tujuan" class="form-control"
+                                   placeholder="Nama orang yang dituju">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="catatan">Catatan</label>
+                            <textarea id="catatan" name="catatan" class="form-control"
+                                      placeholder="Catatan tambahan (opsional)" rows="2"></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Tanda Tangan <span class="required">*</span></label>
+                            <div class="ttd-area">
+                                <canvas id="ttdCanvas" class="ttd-canvas" width="500" height="160"></canvas>
+                                <div class="ttd-actions">
+                                    <button type="button" class="btn btn-sm btn-outline" id="resetTtd" style="color:var(--text-dark);border-color:#ccc;">&#8634; Ulang</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-success btn-lg btn-block">
+                            &#10003; Simpan & Daftar Hadir
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div style="text-align:center; margin-top: 16px; color: var(--text-muted); font-size: 13px;">
+                &copy; 2026 - Sistem Buku Tamu
+            </div>
+        </div>
+    </div>
+
+    <div id="toastContainer"></div>
+
+    <script src="assets/js/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const dateDisplay = document.getElementById('dateDisplay');
+            dateDisplay.textContent = APP.getWaktu();
+
+            const form = document.getElementById('guestForm');
+            const alertMsg = document.getElementById('alertMessage');
+
+            const canvas = document.getElementById('ttdCanvas');
+            const ctx = canvas.getContext('2d');
+            let isDrawing = false;
+
+            function resizeCanvas() {
+                const rect = canvas.parentElement.getBoundingClientRect();
+                const w = rect.width;
+                const ratio = canvas.width / canvas.height;
+                canvas.style.width = w + 'px';
+                canvas.style.height = (w / ratio) + 'px';
+            }
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            ctx.strokeStyle = '#1a237e';
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            function getPos(e) {
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                if (e.touches) {
+                    return {
+                        x: (e.touches[0].clientX - rect.left) * scaleX,
+                        y: (e.touches[0].clientY - rect.top) * scaleY
+                    };
+                }
+                return {
+                    x: (e.clientX - rect.left) * scaleX,
+                    y: (e.clientY - rect.top) * scaleY
+                };
+            }
+
+            function startDraw(e) {
+                e.preventDefault();
+                isDrawing = true;
+                const pos = getPos(e);
+                ctx.beginPath();
+                ctx.moveTo(pos.x, pos.y);
+            }
+
+            function draw(e) {
+                e.preventDefault();
+                if (!isDrawing) return;
+                const pos = getPos(e);
+                ctx.lineTo(pos.x, pos.y);
+                ctx.stroke();
+            }
+
+            function stopDraw(e) {
+                e.preventDefault();
+                isDrawing = false;
+                ctx.beginPath();
+            }
+
+            canvas.addEventListener('mousedown', startDraw);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDraw);
+            canvas.addEventListener('mouseleave', stopDraw);
+            canvas.addEventListener('touchstart', startDraw, { passive: false });
+            canvas.addEventListener('touchmove', draw, { passive: false });
+            canvas.addEventListener('touchend', stopDraw);
+
+            document.getElementById('resetTtd').addEventListener('click', function() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.beginPath();
+            });
+
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                const nama = document.getElementById('nama').value.trim();
+                const keperluan = document.getElementById('keperluan').value;
+
+                if (!nama) {
+                    alertMsg.className = 'alert alert-error';
+                    alertMsg.innerHTML = '&#9888; Nama lengkap harus diisi!';
+                    alertMsg.style.display = 'flex';
+                    return;
+                }
+
+                if (!keperluan) {
+                    alertMsg.className = 'alert alert-error';
+                    alertMsg.innerHTML = '&#9888; Keperluan harus dipilih!';
+                    alertMsg.style.display = 'flex';
+                    return;
+                }
+
+                const imageData = canvas.toDataURL('image/png');
+                const blankCanvas = document.createElement('canvas');
+                blankCanvas.width = canvas.width;
+                blankCanvas.height = canvas.height;
+                if (imageData === blankCanvas.toDataURL('image/png')) {
+                    alertMsg.className = 'alert alert-error';
+                    alertMsg.innerHTML = '&#9888; Tanda tangan harus diisi!';
+                    alertMsg.style.display = 'flex';
+                    return;
+                }
+
+                const entry = {
+                    nama: nama,
+                    instansi: document.getElementById('instansi').value.trim(),
+                    alamat: document.getElementById('alamat').value.trim(),
+                    telepon: document.getElementById('telepon').value.trim(),
+                    keperluan: keperluan,
+                    tujuan: document.getElementById('tujuan').value.trim(),
+                    catatan: document.getElementById('catatan').value.trim(),
+                    ttd: imageData
+                };
+
+                APP.addAbsensi(entry);
+
+                alertMsg.className = 'alert alert-success';
+                alertMsg.innerHTML = '&#10003; Data berhasil disimpan! Terima kasih telah mengisi daftar hadir.';
+                alertMsg.style.display = 'flex';
+
+                form.reset();
+                document.getElementById('keperluan').value = '';
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.beginPath();
+
+                APP.showToast('Absensi berhasil dicatat!', 'success');
+
+                setTimeout(() => {
+                    alertMsg.style.display = 'none';
+                }, 5000);
+            });
+        });
+    </script>
+</body>
+</html>

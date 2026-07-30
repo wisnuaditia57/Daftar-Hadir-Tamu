@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Buku Tamu</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <div class="dashboard-page">
+        <header class="header">
+            <div class="header-left">
+                <img src="assets/img/logo.webp" alt="Logo" style="height:40px; width:auto;">
+                <div>
+                    <h1>Dashboard</h1>
+                    <span class="header-sub" id="headerDate"></span>
+                </div>
+            </div>
+            <div class="header-right">
+                <span style="color:rgba(255,255,255,0.7);font-size:13px;" id="adminDisplay"></span>
+                <button class="btn btn-outline btn-sm" onclick="bukaPengaturan()">&#128295; Pengaturan</button>
+                <button class="btn btn-outline btn-sm" onclick="cetakLaporan()">&#128424; Cetak</button>
+                <button class="btn btn-danger btn-sm" onclick="konfirmasiHapusSemua()">&#128465; Hapus Semua</button>
+                <button class="btn btn-outline btn-sm" onclick="logout()">&#10140; Keluar</button>
+            </div>
+        </header>
+
+        <div class="container">
+            <div class="stats-grid" id="statsGrid">
+                <div class="stat-card">
+                    <div class="stat-icon blue">&#128203;</div>
+                    <div class="stat-info">
+                        <h3 id="statTotal">0</h3>
+                        <p>Total Pengunjung</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green">&#128197;</div>
+                    <div class="stat-info">
+                        <h3 id="statHariIni">0</h3>
+                        <p>Hari Ini</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon gold">&#128200;</div>
+                    <div class="stat-info">
+                        <h3 id="statBulanIni">0</h3>
+                        <p>Bulan Ini</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <div class="table-header">
+                    <h3>&#128221; Data Daftar Hadir</h3>
+                    <div class="table-search">
+                        <input type="text" id="searchInput" placeholder="Cari nama, instansi..." onkeyup="renderTable()">
+                    </div>
+                </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No</th>
+                                <th>Nama</th>
+                                <th>Instansi</th>
+                                <th>Keperluan</th>
+                                <th>Bertemu</th>
+                                <th>Waktu</th>
+                                <th class="no-print">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                </div>
+                <div id="emptyState" class="empty-state" style="display:none;">
+                    <div class="icon">&#128196;</div>
+                    <h3>Belum Ada Data</h3>
+                    <p>Belum ada pengunjung yang mengisi daftar hadir.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>&#128100; Detail Pengunjung</h3>
+                <button class="modal-close" onclick="tutupModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="detailBody"></div>
+            <div class="modal-footer">
+                <button class="btn btn-sm btn-danger" onclick="tutupModal()">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>&#9888; Konfirmasi</h3>
+                <button class="modal-close" onclick="tutupConfirm()">&times;</button>
+            </div>
+            <div class="modal-body" id="confirmBody">
+                <p>Apakah Anda yakin ingin menghapus semua data?</p>
+                <p style="color: var(--danger); font-weight: 600; margin-top: 8px;">Tindakan ini tidak dapat dibatalkan!</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-sm btn-outline" onclick="tutupConfirm()" style="color:var(--text-dark);border-color:#ccc;">Batal</button>
+                <button class="btn btn-sm btn-danger" onclick="hapusSemua()">Ya, Hapus Semua</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>&#128295; Pengaturan Admin</h3>
+                <button class="modal-close" onclick="tutupSettings()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div style="margin-bottom: 20px; padding-bottom: 16px; border-bottom: 2px solid #f0f4ff;">
+                    <p style="font-size:13px; color:var(--text-muted);">Username Admin</p>
+                    <p style="font-size:16px; font-weight:600; color:var(--primary);" id="settingsUsername"></p>
+                </div>
+
+                <div id="settingsAlert" class="alert" style="display:none;"></div>
+
+                <h4 style="font-size:14px; color:var(--primary); margin-bottom:16px;">Ganti Username</h4>
+                <form id="usernameForm" autocomplete="off" style="margin-bottom:20px; padding-bottom:20px; border-bottom:2px solid #f0f4ff;">
+                    <div class="form-group">
+                        <label for="newUsername">Username Baru</label>
+                        <input type="text" id="newUsername" class="form-control" placeholder="Masukkan username baru" required minlength="3">
+                    </div>
+                    <div class="form-group">
+                        <label for="usernamePassword">Konfirmasi Password</label>
+                        <input type="password" id="usernamePassword" class="form-control" placeholder="Masukkan password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">&#128393; Simpan Username</button>
+                </form>
+
+                <h4 style="font-size:14px; color:var(--primary); margin-bottom:16px;">Ganti Password</h4>
+                <form id="passwordForm" autocomplete="off">
+                    <div class="form-group">
+                        <label for="oldPassword">Password Lama</label>
+                        <input type="password" id="oldPassword" class="form-control" placeholder="Masukkan password lama" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="newPassword">Password Baru</label>
+                        <input type="password" id="newPassword" class="form-control" placeholder="Masukkan password baru" required minlength="4">
+                    </div>
+                    <div class="form-group">
+                        <label for="confirmNewPassword">Konfirmasi Password Baru</label>
+                        <input type="password" id="confirmNewPassword" class="form-control" placeholder="Ulangi password baru" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">&#128274; Simpan Password</button>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-sm btn-danger" onclick="tutupSettings()">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastContainer"></div>
+
+    <script src="assets/js/app.js"></script>
+    <script>
+        function cekLogin() {
+            if (!sessionStorage.getItem('isLoggedIn')) {
+                window.location.href = 'admin.html';
+            }
+        }
+
+        function renderTable() {
+            const data = APP.getData();
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const tbody = document.getElementById('tableBody');
+            const emptyState = document.getElementById('emptyState');
+
+            const filtered = data.filter(item => {
+                return (
+                    item.nama.toLowerCase().includes(search) ||
+                    item.instansi.toLowerCase().includes(search) ||
+                    item.keperluan.toLowerCase().includes(search) ||
+                    item.tujuan.toLowerCase().includes(search)
+                );
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.style.display = 'block';
+                document.querySelector('.table-wrapper').style.display = 'none';
+                return;
+            }
+
+            document.querySelector('.table-wrapper').style.display = 'block';
+            emptyState.style.display = 'none';
+
+            tbody.innerHTML = filtered.map((item, index) => {
+                const timeClass = new Date(item.tanggal).toDateString() === new Date().toDateString()
+                    ? 'badge badge-success' : '';
+                return `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td><strong>${escapeHtml(item.nama)}</strong></td>
+                        <td>${escapeHtml(item.instansi || '-')}</td>
+                        <td><span class="badge badge-warning">${escapeHtml(item.keperluan)}</span></td>
+                        <td>${escapeHtml(item.tujuan || '-')}</td>
+                        <td><span class="${timeClass}" style="font-size:12px;">${APP.formatDateShort(item.tanggal)}</span></td>
+                        <td class="no-print">
+                            <button class="btn btn-primary btn-sm" onclick="lihatDetail('${item.id}')">&#128065; Detail</button>
+                            <button class="btn btn-danger btn-sm" onclick="hapusData('${item.id}')">&#128465;</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function lihatDetail(id) {
+            const data = APP.getData();
+            const item = data.find(d => d.id === id);
+            if (!item) return;
+
+            const body = document.getElementById('detailBody');
+            body.innerHTML = `
+                <div style="display:grid; gap:12px;">
+                    <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #eee;">
+                        <strong>Nama Lengkap</strong>
+                        <span>${escapeHtml(item.nama)}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #eee;">
+                        <strong>Instansi</strong>
+                        <span>${escapeHtml(item.instansi || '-')}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #eee;">
+                        <strong>Alamat</strong>
+                        <span>${escapeHtml(item.alamat || '-')}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #eee;">
+                        <strong>No. Telepon</strong>
+                        <span>${escapeHtml(item.telepon || '-')}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #eee;">
+                        <strong>Keperluan</strong>
+                        <span>${escapeHtml(item.keperluan)}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #eee;">
+                        <strong>Bertemu Dengan</strong>
+                        <span>${escapeHtml(item.tujuan || '-')}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #eee;">
+                        <strong>Catatan</strong>
+                        <span>${escapeHtml(item.catatan || '-')}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #eee;">
+                        <strong>Waktu</strong>
+                        <span>${APP.formatDate(item.tanggal)}</span>
+                    </div>
+                    <div style="padding:8px 0; border-bottom:1px solid #eee;">
+                        <strong style="display:block; margin-bottom:8px;">Tanda Tangan</strong>
+                        ${item.ttd ? `<img src="${item.ttd}" alt="Tanda Tangan" style="max-width:100%; height:60px; background:#fafbff; border-radius:6px; padding:4px;">` : '<span style="color:var(--text-muted);">-</span>'}
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('detailModal').classList.add('active');
+        }
+
+        function tutupModal() {
+            const el = document.getElementById('detailModal');
+            el.classList.add('closing');
+            setTimeout(function() {
+                el.classList.remove('active', 'closing');
+            }, 200);
+        }
+
+        function tutupConfirm() {
+            const el = document.getElementById('confirmModal');
+            el.classList.add('closing');
+            setTimeout(function() {
+                el.classList.remove('active', 'closing');
+            }, 200);
+        }
+
+        function hapusData(id) {
+            if (confirm('Hapus data ini?')) {
+                APP.deleteAbsensi(id);
+                renderTable();
+                updateStats();
+                APP.showToast('Data berhasil dihapus', 'info');
+            }
+        }
+
+        function konfirmasiHapusSemua() {
+            document.getElementById('confirmModal').classList.add('active');
+        }
+
+        function hapusSemua() {
+            APP.saveData([]);
+            tutupConfirm();
+            renderTable();
+            updateStats();
+            APP.showToast('Semua data berhasil dihapus', 'info');
+        }
+
+        function updateStats() {
+            const stats = APP.getStats();
+            document.getElementById('statTotal').textContent = stats.total;
+            document.getElementById('statHariIni').textContent = stats.today;
+            document.getElementById('statBulanIni').textContent = stats.bulanIni;
+        }
+
+        function cetakLaporan() {
+            window.print();
+        }
+
+        function bukaPengaturan() {
+            const admin = APP.getAdmin();
+            document.getElementById('settingsUsername').textContent = admin ? admin.username : '-';
+            document.getElementById('settingsAlert').style.display = 'none';
+            document.getElementById('passwordForm').reset();
+            document.getElementById('usernameForm').reset();
+            document.getElementById('settingsModal').classList.add('active');
+        }
+
+        function tutupSettings() {
+            const el = document.getElementById('settingsModal');
+            el.classList.add('closing');
+            setTimeout(function() {
+                el.classList.remove('active', 'closing');
+            }, 200);
+        }
+
+        function logout() {
+            sessionStorage.removeItem('isLoggedIn');
+            APP.showToast('Berhasil keluar', 'info');
+            setTimeout(function() {
+                window.location.href = 'admin.html';
+            }, 500);
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            cekLogin();
+
+            const admin = APP.getAdmin();
+            if (admin) {
+                document.getElementById('adminDisplay').textContent = admin.username;
+            }
+
+            document.getElementById('headerDate').textContent = APP.getWaktu();
+
+            renderTable();
+            updateStats();
+
+            document.getElementById('passwordForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                const oldPw = document.getElementById('oldPassword').value;
+                const newPw = document.getElementById('newPassword').value;
+                const confirmPw = document.getElementById('confirmNewPassword').value;
+
+                const alertEl = document.getElementById('settingsAlert');
+
+                if (!oldPw || !newPw || !confirmPw) {
+                    alertEl.className = 'alert alert-error';
+                    alertEl.innerHTML = '&#9888; Semua field harus diisi!';
+                    alertEl.style.display = 'flex';
+                    return;
+                }
+
+                if (newPw.length < 4) {
+                    alertEl.className = 'alert alert-error';
+                    alertEl.innerHTML = '&#9888; Password baru minimal 4 karakter!';
+                    alertEl.style.display = 'flex';
+                    return;
+                }
+
+                if (newPw !== confirmPw) {
+                    alertEl.className = 'alert alert-error';
+                    alertEl.innerHTML = '&#9888; Konfirmasi password baru tidak cocok!';
+                    alertEl.style.display = 'flex';
+                    return;
+                }
+
+                if (APP.changePassword(oldPw, newPw)) {
+                    alertEl.className = 'alert alert-success';
+                    alertEl.innerHTML = '&#10003; Password berhasil diubah!';
+                    alertEl.style.display = 'flex';
+                    document.getElementById('passwordForm').reset();
+                    APP.showToast('Password berhasil diubah!', 'success');
+                } else {
+                    alertEl.className = 'alert alert-error';
+                    alertEl.innerHTML = '&#9888; Password lama salah!';
+                    alertEl.style.display = 'flex';
+                }
+            });
+
+            document.getElementById('usernameForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                const newUsername = document.getElementById('newUsername').value.trim();
+                const password = document.getElementById('usernamePassword').value;
+
+                if (!newUsername || !password) {
+                    alertEl.className = 'alert alert-error';
+                    alertEl.innerHTML = '&#9888; Semua field harus diisi!';
+                    alertEl.style.display = 'flex';
+                    return;
+                }
+
+                if (newUsername.length < 3) {
+                    alertEl.className = 'alert alert-error';
+                    alertEl.innerHTML = '&#9888; Username minimal 3 karakter!';
+                    alertEl.style.display = 'flex';
+                    return;
+                }
+
+                if (APP.changeUsername(newUsername, password)) {
+                    alertEl.className = 'alert alert-success';
+                    alertEl.innerHTML = '&#10003; Username berhasil diubah!';
+                    alertEl.style.display = 'flex';
+                    document.getElementById('usernameForm').reset();
+                    document.getElementById('newUsername').value = '';
+                    document.getElementById('settingsUsername').textContent = newUsername;
+                    document.getElementById('adminDisplay').textContent = newUsername;
+                    APP.showToast('Username berhasil diubah!', 'success');
+                } else {
+                    alertEl.className = 'alert alert-error';
+                    alertEl.innerHTML = '&#9888; Password salah!';
+                    alertEl.style.display = 'flex';
+                }
+            });
+        });
+
+        document.getElementById('detailModal').addEventListener('click', function(e) {
+            if (e.target === this) tutupModal();
+        });
+
+        document.getElementById('confirmModal').addEventListener('click', function(e) {
+            if (e.target === this) tutupConfirm();
+        });
+
+        document.getElementById('settingsModal').addEventListener('click', function(e) {
+            if (e.target === this) tutupSettings();
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                tutupModal();
+                tutupConfirm();
+                tutupSettings();
+            }
+        });
+    </script>
+</body>
+</html>
